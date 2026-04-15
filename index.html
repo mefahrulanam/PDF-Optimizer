@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Optimizer Elite - DPI & Grayscale</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f0f2f5; color: #1c1e21; }
+        .app-container { max-width: 500px; margin: auto; }
+        .card { background: white; border-radius: 1.5rem; border: 1px solid #e4e6eb; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .slider-thumb::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; background: #0064e0; border: 4px solid white; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .drop-zone.drag-over { background: #eff6ff !important; border-color: #0064e0 !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="app-container w-full space-y-6">
+        <!-- Header -->
+        <div class="text-center">
+            <h1 class="text-2xl font-extrabold text-[#1c1e21] tracking-tight">PDF Optimizer Pro</h1>
+            <p class="text-gray-500 text-sm font-medium">Inspirasi Standar PDF24 - Presisi Tinggi</p>
+        </div>
+
+        <div class="card p-8 space-y-8">
+            <!-- Dropzone -->
+            <div id="drop-area" class="drop-zone border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center hover:bg-gray-50 transition-all cursor-pointer group">
+                <input type="file" id="pdf-file" class="hidden" accept="application/pdf">
+                <div id="upload-view" class="space-y-3">
+                    <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto transition-transform group-hover:scale-110">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    </div>
+                    <div>
+                        <p class="font-bold text-gray-700">Pilih berkas PDF</p>
+                        <p class="text-xs text-gray-400">atau tarik dan lepas di sini</p>
+                    </div>
+                </div>
+                <div id="file-info" class="hidden text-left bg-blue-50 p-4 rounded-xl border border-blue-100">
+                    <p id="fname" class="text-blue-700 font-bold text-sm truncate"></p>
+                    <p id="fsize" class="text-blue-500 text-[10px] font-bold uppercase"></p>
+                </div>
+            </div>
+
+            <!-- Error box -->
+            <div id="error-box" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 text-xs font-bold"></div>
+
+            <!-- Parameters -->
+            <div id="param-view" class="hidden space-y-6">
+                <!-- Live Stats Board -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gray-900 rounded-2xl p-4 text-white">
+                        <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-1">Estimasi Akhir</p>
+                        <p id="est-size" class="text-2xl font-extrabold text-blue-400">0.00 MB</p>
+                    </div>
+                    <div class="bg-gray-900 rounded-2xl p-4 text-white">
+                        <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-1">Rasio</p>
+                        <p id="est-ratio" class="text-2xl font-extrabold text-emerald-400">100%</p>
+                    </div>
+                </div>
+
+                <!-- DPI Setting -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Resolusi (DPI)</label>
+                        <span id="dpi-val" class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg">72 DPI</span>
+                    </div>
+                    <input type="range" id="dpi-range" min="30" max="300" step="1" value="72" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider-thumb">
+                    <div class="flex justify-between text-[9px] text-gray-400 font-bold">
+                        <span>30 (MIN)</span>
+                        <span>150 (WEB)</span>
+                        <span>300 (PRINT)</span>
+                    </div>
+                </div>
+
+                <!-- Quality Setting -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Kualitas Gambar</label>
+                        <span id="q-val" class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg">30%</span>
+                    </div>
+                    <input type="range" id="q-range" min="5" max="100" value="30" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider-thumb">
+                </div>
+
+                <!-- Color Mode -->
+                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                    <div>
+                        <p class="text-sm font-bold text-gray-700">Mode Hitam Putih</p>
+                        <p class="text-[10px] text-gray-400 font-medium italic">Sangat efektif untuk menghemat data</p>
+                    </div>
+                    <button id="grayscale-toggle" class="w-12 h-6 bg-gray-300 rounded-full relative transition-colors">
+                        <div id="toggle-dot" class="w-4 h-4 bg-white rounded-full absolute left-1 top-1 transition-all shadow-sm"></div>
+                    </button>
+                </div>
+
+                <button id="process-btn" class="w-full py-4 bg-[#0064e0] text-white rounded-2xl font-bold text-lg hover:bg-blue-700 active:scale-[0.98] transition-all shadow-lg shadow-blue-100">
+                    Kompres Sekarang
+                </button>
+            </div>
+
+            <!-- Progress -->
+            <div id="progress-view" class="hidden text-center py-10 space-y-4">
+                <div class="relative w-20 h-20 mx-auto">
+                    <svg class="w-full h-full" viewBox="0 0 36 36">
+                        <path class="text-gray-100" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path id="progress-circle" class="text-blue-600" stroke-width="3" stroke-dasharray="0, 100" stroke-linecap="round" stroke="currentColor" fill="none"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            style="transform: rotate(-90deg); transform-origin: 50% 50%;" />
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <span id="pct-text" class="text-lg font-black text-gray-800">0%</span>
+                    </div>
+                </div>
+                <p id="status-text" class="text-xs font-bold text-gray-500 uppercase tracking-widest">Memproses Halaman...</p>
+            </div>
+
+            <!-- Result -->
+            <div id="result-view" class="hidden space-y-4">
+                <div class="p-8 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100 text-center">
+                    <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1">Ukuran File Akhir</p>
+                    <h2 id="final-size" class="text-4xl font-black text-emerald-700">0.00 MB</h2>
+                    <p id="saving-text" class="text-emerald-500 text-xs font-bold mt-2">Lebih kecil 90%</p>
+                </div>
+                <button id="dl-btn" class="w-full py-4 bg-gray-900 text-white rounded-2xl font-bold flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4v12"></path></svg>
+                    Unduh PDF Sekarang
+                </button>
+                <button onclick="location.reload()" class="w-full text-[10px] font-black text-gray-400 uppercase tracking-widest">Ulangi Proses</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        const fileInput = document.getElementById('pdf-file');
+        const dropArea  = document.getElementById('drop-area');
+        const qRange    = document.getElementById('q-range');
+        const dpiRange  = document.getElementById('dpi-range');
+        const gsBtn     = document.getElementById('grayscale-toggle');
+
+        let originalBytes = 0;
+        let pdfDoc        = null;
+        let isGrayscale   = false;
+        let pageData      = [];
+
+        // ── Upload & Drag-Drop ──────────────────────────────────────
+        dropArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+        dropArea.addEventListener('dragover', e => {
+            e.preventDefault();
+            dropArea.classList.add('drag-over');
+        });
+        dropArea.addEventListener('dragleave', () => dropArea.classList.remove('drag-over'));
+        dropArea.addEventListener('drop', e => {
+            e.preventDefault();
+            dropArea.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type === 'application/pdf') handleFile(file);
+            else showError('Hanya file PDF yang diterima.');
+        });
+
+        async function handleFile(file) {
+            if (!file) return;
+            hideError();
+            try {
+                originalBytes = file.size;
+                const buffer = await file.arrayBuffer();
+                pdfDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
+
+                document.getElementById('upload-view').classList.add('hidden');
+                document.getElementById('file-info').classList.remove('hidden');
+                document.getElementById('fname').textContent = file.name;
+                document.getElementById('fsize').textContent =
+                    (originalBytes / 1024 / 1024).toFixed(2) + ' MB · ' + pdfDoc.numPages + ' halaman';
+
+                pageData = [];
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    const page = await pdfDoc.getPage(i);
+                    const vp   = page.getViewport({ scale: 1 });
+                    pageData.push({ w: vp.width, h: vp.height });
+                }
+
+                document.getElementById('param-view').classList.remove('hidden');
+                updateEstimation();
+            } catch (err) {
+                showError('Gagal membaca PDF. File mungkin rusak atau terenkripsi.');
+                console.error(err);
+            }
+        }
+
+        // ── Grayscale toggle ────────────────────────────────────────
+        gsBtn.onclick = () => {
+            isGrayscale = !isGrayscale;
+            gsBtn.classList.toggle('bg-[#0064e0]', isGrayscale);
+            gsBtn.classList.toggle('bg-gray-300',  !isGrayscale);
+            document.getElementById('toggle-dot').style.left = isGrayscale ? '1.5rem' : '0.25rem';
+            updateEstimation();
+        };
+
+        // ── Estimation ──────────────────────────────────────────────
+        // Render halaman pertama dengan setting nyata → ukur JPEG blob → ekstrapolasi ke semua halaman.
+        // Ini jauh lebih akurat daripada formula matematis karena bergantung pada isi konten aktual.
+        let estimationTimer = null;
+        function updateEstimation() {
+            const dpi     = parseInt(dpiRange.value);
+            const quality = parseInt(qRange.value) / 100;
+            document.getElementById('dpi-val').textContent = dpi + ' DPI';
+            document.getElementById('q-val').textContent   = Math.round(quality * 100) + '%';
+
+            // Debounce agar tidak render ulang setiap pixel geser slider
+            clearTimeout(estimationTimer);
+            estimationTimer = setTimeout(() => runEstimation(dpi, quality), 300);
+        }
+
+        async function runEstimation(dpi, quality) {
+            if (!pageData.length) return;
+            document.getElementById('est-size').textContent  = '...';
+            document.getElementById('est-ratio').textContent = '...';
+
+            try {
+                const scale          = dpi / 72;
+                const samplePage     = await pdfDoc.getPage(1);
+                const sampleViewport = samplePage.getViewport({ scale });
+                const canvas         = document.createElement('canvas');
+                canvas.width         = sampleViewport.width;
+                canvas.height        = sampleViewport.height;
+                const ctx            = canvas.getContext('2d');
+                await samplePage.render({ canvasContext: ctx, viewport: sampleViewport }).promise;
+
+                if (isGrayscale) {
+                    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const d = imgData.data;
+                    for (let j = 0; j < d.length; j += 4) {
+                        const lum = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114;
+                        d[j] = d[j + 1] = d[j + 2] = lum;
+                    }
+                    ctx.putImageData(imgData, 0, 0);
+                }
+
+                const sampleBlob = await new Promise((resolve, reject) => {
+                    canvas.toBlob(b => b ? resolve(b) : reject(new Error('toBlob null')), 'image/jpeg', quality);
+                });
+
+                // Bytes per pixel dari halaman sampel
+                const samplePixels  = canvas.width * canvas.height;
+                const bytesPerPixel = sampleBlob.size / samplePixels;
+
+                // Ekstrapolasi ke semua halaman berdasarkan jumlah pixel masing-masing
+                let totalImageBytes = sampleBlob.size; // halaman 1 sudah exact
+                for (let i = 1; i < pageData.length; i++) {
+                    const wPx = (pageData[i].w / 72) * dpi;
+                    const hPx = (pageData[i].h / 72) * dpi;
+                    totalImageBytes += wPx * hPx * bytesPerPixel;
+                }
+
+                const overhead      = pdfDoc.numPages * 1500 + 8192;
+                const totalEstBytes = totalImageBytes + overhead;
+                const estMB         = totalEstBytes / 1024 / 1024;
+                const ratio         = (totalEstBytes / originalBytes) * 100;
+
+                document.getElementById('est-size').textContent  = estMB.toFixed(2) + ' MB';
+                document.getElementById('est-ratio').textContent = Math.round(ratio) + '%';
+            } catch (e) {
+                document.getElementById('est-size').textContent  = '—';
+                document.getElementById('est-ratio').textContent = '—';
+                console.warn('Estimasi gagal:', e);
+            }
+        }
+
+        qRange.oninput   = updateEstimation;
+        dpiRange.oninput = updateEstimation;
+
+        // ── Compress ────────────────────────────────────────────────
+        document.getElementById('process-btn').onclick = async () => {
+            hideError();
+            document.getElementById('param-view').classList.add('hidden');
+            document.getElementById('progress-view').classList.remove('hidden');
+
+            const dpi     = parseInt(dpiRange.value);
+            const quality = parseInt(qRange.value) / 100;
+            const scale   = dpi / 72;
+
+            try {
+                const outPdf = await PDFLib.PDFDocument.create();
+
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    const pct = Math.round((i / pdfDoc.numPages) * 100);
+                    document.getElementById('pct-text').textContent    = pct + '%';
+                    document.getElementById('status-text').textContent =
+                        'Halaman ' + i + ' dari ' + pdfDoc.numPages;
+                    document.getElementById('progress-circle').style.strokeDasharray = pct + ', 100';
+
+                    const page     = await pdfDoc.getPage(i);
+                    const viewport = page.getViewport({ scale });
+                    const canvas   = document.createElement('canvas');
+                    canvas.width   = viewport.width;
+                    canvas.height  = viewport.height;
+                    const ctx      = canvas.getContext('2d');
+
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    if (isGrayscale) {
+                        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        const d = imgData.data;
+                        for (let j = 0; j < d.length; j += 4) {
+                            const lum = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114;
+                            d[j] = d[j + 1] = d[j + 2] = lum;
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                    }
+
+                    // FIX: FileReader lebih andal daripada blob.arrayBuffer() di semua browser
+                    const jpegBytes = await new Promise((resolve, reject) => {
+                        canvas.toBlob(blob => {
+                            if (!blob) { reject(new Error('Canvas toBlob gagal')); return; }
+                            const reader   = new FileReader();
+                            reader.onload  = () => resolve(new Uint8Array(reader.result));
+                            reader.onerror = () => reject(reader.error);
+                            reader.readAsArrayBuffer(blob);
+                        }, 'image/jpeg', quality);
+                    });
+
+                    const img     = await outPdf.embedJpg(jpegBytes);
+                    const newPage = outPdf.addPage([pageData[i - 1].w, pageData[i - 1].h]);
+                    newPage.drawImage(img, { x: 0, y: 0, width: pageData[i - 1].w, height: pageData[i - 1].h });
+                }
+
+                document.getElementById('status-text').textContent = 'Menyimpan PDF...';
+                const finalBytes = await outPdf.save({ useObjectStreams: true });
+                const blob       = new Blob([finalBytes], { type: 'application/pdf' });
+                showResult(blob);
+
+            } catch (err) {
+                document.getElementById('progress-view').classList.add('hidden');
+                document.getElementById('param-view').classList.remove('hidden');
+                showError('Gagal memproses: ' + err.message);
+                console.error(err);
+            }
+        };
+
+        // ── Result ──────────────────────────────────────────────────
+        function showResult(blob) {
+            document.getElementById('progress-view').classList.add('hidden');
+            document.getElementById('result-view').classList.remove('hidden');
+
+            const finalMB  = blob.size / 1024 / 1024;
+            const savedPct = Math.round((1 - blob.size / originalBytes) * 100);
+
+            document.getElementById('final-size').textContent  = finalMB.toFixed(2) + ' MB';
+            document.getElementById('saving-text').textContent = savedPct > 0
+                ? 'Berhasil menghemat ' + savedPct + '% ruang'
+                : 'Ukuran bertambah ' + Math.abs(savedPct) + '% (coba turunkan DPI/kualitas)';
+
+            document.getElementById('dl-btn').onclick = () => {
+                const url = URL.createObjectURL(blob);
+                const a   = document.createElement('a');
+                a.href     = url;
+                a.download = 'optimized_pro.pdf';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+            };
+        }
+
+        function showError(msg) {
+            const box = document.getElementById('error-box');
+            box.textContent = '⚠ ' + msg;
+            box.classList.remove('hidden');
+        }
+        function hideError() {
+            document.getElementById('error-box').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
